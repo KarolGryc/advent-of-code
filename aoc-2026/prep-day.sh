@@ -33,15 +33,13 @@ EOF
 cat << 'EOF' > "$DIR_NAME/main.cpp"
 #include <iostream>
 #include <string>
+#include <print>
+#include <vector>
+#include <ranges>
+#include <algotirhm>
 
 int main() {
-    std::ios::sync_with_stdio(false);
-    std::cin.tie(nullptr);
-
-    std::string line;
-    while (std::getline(cin, line)) {
-		// solution
-    } 
+	
 }
 EOF
 
