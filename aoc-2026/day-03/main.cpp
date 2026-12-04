@@ -8,7 +8,7 @@
 using i64 = int64_t;
 
 inline bool isTree(const std::vector<std::string>& v, i64 y, i64 x) {
-	constexpr char tree ='#';
+	constexpr char tree = '#';
 	return tree == v[y][x]; 
 }
 
@@ -39,9 +39,8 @@ int main() {
 	auto rowIdxs  = iota(0ll, nRows);
 	auto colIdxs  = iota(0ll, nCols); 
 	auto sizes    = iota(1ll, maxSquareSize);
-	auto posSizes = cartesian_product(rowIdxs, colIdxs, sizes);
 
-	auto orthSqPos = posSizes 
+	auto orthSqPos = cartesian_product(rowIdxs, colIdxs, sizes) 
 				   | filter([v, nRows, nCols] (auto tup){
 				   		// square fits in the grid and is made of trees
 				   		auto [y, x, s] = tup;
@@ -61,23 +60,24 @@ int main() {
 	// Part 2
 	auto rotations = iota(0ll, maxSquareSize); 
 	auto rotSquaresPos = cartesian_product(rowIdxs, colIdxs, sizes, rotations) 
-					   | filter([&v](auto t) {
+					   | filter([&v, nRows, nCols](auto t) {
+							// rotations number cannot be greater than size of square
 					   		// check if it makes sense to check field and if rotation will fit
 					   		auto [y, x, size, rot] = t;
-							return isTree(v, y, x) && size > rot;
+							return size > rot && isTree(v, y, x) && pointInBounds(y + size, x + size, nRows, nCols);
 					   })
 					   | transform([](auto t) {
 					   		auto [y, x, size, rot] = t;
 							return std::array{
-    							std::pair{y + rot, x + size - rot},
-    							std::pair{y + size, x + size - 2 * rot},
-    							std::pair{y + size - rot, x - rot}
+								std::pair{y + rot, x + size},
+								std::pair{y + size, x + size - rot},
+								std::pair{y + size - rot, x}
 							};
 					   })
-					   | filter([nRows, nCols, &v](const auto& t){
-					   		return std::ranges::all_of(t, [nRows, nCols, &v](auto point) {
+					   | filter([&v](const auto& t){
+					   		return std::ranges::all_of(t, [&v](auto point) {
 								auto [y, x] = point;
-								return pointInBounds(y, x, nRows, nCols) && isTree(v, y, x);
+								return isTree(v, y, x);
 							});
 					   });
 
