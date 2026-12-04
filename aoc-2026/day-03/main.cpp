@@ -7,13 +7,13 @@
 
 using i64 = int64_t;
 
-bool isTree(const std::vector<std::string>& v, i64 y, i64 x) {
+inline bool isTree(const std::vector<std::string>& v, i64 y, i64 x) {
 	constexpr char tree ='#';
 	return tree == v[y][x]; 
 }
 
 // assumes the board is rectangular
-bool pointInBounds(i64 y, i64 x, i64 nRows, i64 nCols) {
+inline bool pointInBounds(i64 y, i64 x, i64 nRows, i64 nCols) {
 	return y >= 0 && y < nRows && x >= 0 && x < nCols;
 }
 
@@ -42,13 +42,11 @@ int main() {
 	auto posSizes = cartesian_product(rowIdxs, colIdxs, sizes);
 
 	auto orthSqPos = posSizes 
-				   | filter([nRows, nCols] (auto tup){
+				   | filter([v, nRows, nCols] (auto tup){
+				   		// square fits in the grid and is made of trees
 				   		auto [y, x, s] = tup;
-						return y + s < nRows && x + s < nCols;
-				   })
- 	   			   | filter([&v](auto tup){ 
-						auto [y, x, s] = tup;
-						return isTree(v,y,x) 
+						return y + s < nRows && x + s < nCols
+							&& isTree(v,y,x) 
 							&& isTree(v,y,x+s) 
 							&& isTree(v,y+s,x) 
 							&& isTree(v,y+s,x+s); 
@@ -63,17 +61,17 @@ int main() {
 	// Part 2
 	auto rotations = iota(0ll, maxSquareSize); 
 	auto rotSquaresPos = cartesian_product(rowIdxs, colIdxs, sizes, rotations) 
-					   | filter([](auto t) {
-							auto [_, _, size, rot] = t;
-							return size > rot;
+					   | filter([&v](auto t) {
+					   		// check if it makes sense to check field and if rotation will fit
+					   		auto [y, x, size, rot] = t;
+							return isTree(v, y, x) && size > rot;
 					   })
 					   | transform([](auto t) {
 					   		auto [y, x, size, rot] = t;
 							return std::array{
-    							std::pair{y, x + rot},
-    							std::pair{y + rot, x + size},
-    							std::pair{y + size, x + size - rot},
-    							std::pair{y + size - rot, x}
+    							std::pair{y + rot, x + size - rot},
+    							std::pair{y + size, x + size - 2 * rot},
+    							std::pair{y + size - rot, x - rot}
 							};
 					   })
 					   | filter([nRows, nCols, &v](const auto& t){
