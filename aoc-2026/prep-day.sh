@@ -36,10 +36,15 @@ cat << 'EOF' > "$DIR_NAME/main.cpp"
 #include <print>
 #include <vector>
 #include <ranges>
-#include <algotirhm>
+#include <algorithm>
+
+namespace rv = std::views;
+namespace rng = std::ranges;
+using u64 = uint64_t;
+using i64 = int64_t;
 
 int main() {
-	
+	auto lines = rv::istream</*inesrt tipe*/>(std::cin);	
 }
 EOF
 
