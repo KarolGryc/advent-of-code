@@ -62,7 +62,6 @@ std::vector<i64> getCornerIds(const std::unordered_map<i64, std::unordered_set<i
 			const auto& [_, conns] = node;	
 			return conns.size() == 2;
 		})
-		| rv::take(3)
 		| rv::transform([](auto tup) {
 			auto [idx, _] = tup;
 			return idx;
@@ -150,19 +149,81 @@ std::optional<std::pair<i64, i64>> findIdx(i64 idx, const std::vector<std::vecto
 	return std::nullopt;
 }
 
-//auto getTransformationMatrix(
-//	std::pair<std::pair<i64,i64>, std::pair<i64,i64>> pointsA,
-//	std::pair<std::pair<i64,i64>, std::pair<i64,i64>> pointsB,
-//	std::pair<std::pair<i64,i64>, std::pair<i64,i64>> pointsC,
-//) -> std::arrray<std::array<i64, 3>, 3>
-//{
-//	auto [oldA, newA] = pointsA;
-//	auto [oldB, newB] = pointsB;
-//	auto [oldC, newC] = pointsC;
-//	return {
-//		//currently no willpower to rewrite matrix operations from paper to cpp
-//	};
-//}
+auto transformPointUsingReference(
+	std::pair<std::pair<i64,i64>, std::pair<i64,i64>> pointsA,
+	std::pair<std::pair<i64,i64>, std::pair<i64,i64>> pointsB,
+	std::pair<std::pair<i64,i64>, std::pair<i64,i64>> pointsC,
+	std::pair<i64,i64> transformed
+) -> std::pair<i64, i64> 
+{
+	auto&& det = [](i64 a11, i64 a12, i64 a13,
+					i64 a21, i64 a22, i64 a23,
+					i64 a31, i64 a32, i64 a33) {
+		return a11 * (a22 * a33 - a23 * a32)
+			 - a12 * (a21 * a33 - a23 * a31)
+			 + a13 * (a21 * a32 - a22 * a31);
+	};
+
+	auto [oldA, newA] = pointsA;
+	auto [oldB, newB] = pointsB;
+	auto [oldC, newC] = pointsC;
+	auto [x_0, y_0] = oldA;
+	auto [x_1, y_1] = oldB;
+	auto [x_2, y_2] = oldC;
+	auto [x_t0, y_t0] = newA;
+	auto [x_t1, y_t1] = newB;
+	auto [x_t2, y_t2] = newC;
+	
+	i64 W = det(
+		x_0, y_0, 1,
+		x_1, y_1, 1,
+		x_2, y_2, 1
+	);
+	
+	i64 Wa = det(
+		x_t0, y_0, 1,
+		x_t1, y_1, 1,
+		x_t2, y_2, 1
+	);	
+	i64 Wb = det(
+		x_0, x_t0, 1,
+		x_1, x_t1, 1,
+		x_2, x_t2, 1
+	);
+	i64 Wtx = det(
+		x_0, y_0, x_t0,
+		x_1, y_1, x_t1,
+		x_2, y_2, x_t2 
+	);
+	i64 Wc = det(
+		y_t0, y_0, 1,
+		y_t1, y_1, 1,
+		y_t2, y_2, 1
+	);
+	i64 Wd = det(
+		x_0, y_t0, 1,
+		x_1, y_t1, 1,
+		x_2, y_t2, 1
+	);
+	i64 Wty = det(
+		x_0, y_0, y_t0,
+		x_1, y_1, y_t1,
+		x_2, y_2, y_t2 
+	);
+	
+	double a = Wa / static_cast<double>(W);
+	double b = Wb / static_cast<double>(W);
+	double c = Wc / static_cast<double>(W);
+	double d = Wd / static_cast<double>(W);
+	double tx = Wtx / static_cast<double>(W);
+	double ty = Wty / static_cast<double>(W);
+
+	auto [x, y] = transformed;
+	return {
+		static_cast<i64>(a * x + b * y + tx),
+		static_cast<i64>(c * x + d * y + ty)
+	};
+}
 
 int main() {
 	auto graph = rv::istream<std::string>(std::cin)
@@ -175,8 +236,16 @@ int main() {
 	auto grid = buildGrid(bidirGraph);
 	std::println("Idx in the center is: {}", grid[grid.size() / 2][grid[0].size() / 2]);
 
-	std::println("Pos of 1: {}", findIdx(1, grid).value_or({}));	
-	std::println("Pos of 2: {}", findIdx(2, grid).value_or({}));	
-	std::println("Pos of 3: {}", findIdx(3, grid).value_or({}));	
-	std::println("Pos of 2026: {}", findIdx(2026, grid).value_or({}));	
+	auto old1 = findIdx(1, grid).value_or({});
+	auto old2 = findIdx(2, grid).value_or({});
+	auto old3 = findIdx(3, grid).value_or({});
+	std::pair new1 = {47, 30};
+	std::pair new2 = {29, 59};
+	std::pair new3 = {56, 35};
+	
+	auto searched = findIdx(2026,grid).value_or({});
+	std::println("Pos of 2026: {}", searched);	
+	std::println("New position of 2026 is: {}", 
+		transformPointUsingReference({old1, new1}, {old2, new2}, {old3, new3}, searched)
+	);
 }
